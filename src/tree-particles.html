@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#07090b">
+  <link rel="icon" href="data:,">
+  <title>星光圣诞树 · 银河雪夜</title>
+  <!-- greeting font -->
+  <style>
+    :root{color-scheme:dark}
+    *{box-sizing:border-box}
+    html,body{width:100%;height:100%;margin:0;overflow:hidden}
+    body{
+      background:#07090b;
+      color:#e8dec2;
+      font:14px/1.2 system-ui,"Microsoft YaHei",sans-serif
+    }
+    main{position:relative;isolation:isolate;width:100%;height:100%;outline:none;touch-action:none;cursor:grab}
+    .galaxy-sky{
+      position:absolute;inset:0;z-index:-1;pointer-events:none;
+      background:
+        radial-gradient(ellipse at 50% 49%,#21231d60,transparent 53%),
+        radial-gradient(ellipse at 93% 64%,#111b23a0,transparent 61%),
+        #07090b
+    }
+    main[data-dragging]{cursor:grabbing}
+    main:focus-visible::after{content:"";position:absolute;z-index:5;inset:8px;border:1px solid #fee2a46b;border-radius:7px;pointer-events:none}
+    canvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+    .winter-setting{z-index:0}
+    main>canvas:not(.winter-setting){z-index:1}
+    main>canvas.intro-optics{z-index:2}
+    main>canvas.crown-light{
+      inset:0 auto auto 0;width:192px;height:192px;z-index:2;opacity:0;mix-blend-mode:screen
+    }
+    main>canvas.stardust-shell-back,main>canvas.stardust-shell-rim{z-index:0}
+    main>canvas.stardust-shell-front{z-index:2}
+    main[data-scene="stardust"] .galaxy-sky{
+      background:radial-gradient(ellipse at 50% 48%,#252b3d 0%,#151b29 37%,#080e19 72%,#050910 100%)
+    }
+    main[data-scene="stardust"] .galaxy-sky canvas{opacity:.42}
+    main[data-village] .galaxy-sky{
+      background:
+        radial-gradient(ellipse 69% 41% at 13% 54%,#22534e70,transparent 85%),
+        radial-gradient(ellipse 68% 42% at 95% 45%,#192f496e,transparent 83%),
+        linear-gradient(180deg,#040c19,#101f30 57%,#11202c 85%);
+    }
+    .replay{
+      position:absolute;z-index:3;bottom:max(14px,calc(env(safe-area-inset-bottom) + 9px));left:50%;min-height:44px;
+      transform:translateX(-50%);margin:0;border:1px solid #eac9867a;border-radius:999px;
+      background:#252d4ce8;color:#fff2d2;padding:10px 19px;font:inherit;letter-spacing:.09em;
+      cursor:pointer;touch-action:manipulation;transition:background .2s,opacity .2s
+    }
+    .replay:hover{background:#55422a85}
+    .replay:focus-visible{outline:2px solid #ffe3a3;outline-offset:4px}
+    .replay:disabled{opacity:.45;cursor:default}
+    main[data-theme="rose"] .galaxy-sky{display:none}
+    main[data-theme="rose"] .replay{
+      color:#ffe5ed;border-color:#dc9fa951;background:#34212de8
+    }
+    main[data-theme="rose"] .replay:hover{background:#523042}
+    main[data-theme="rose"] .replay:focus-visible{outline-color:#ffc7db}
+    .snowflake-entry{display:none}
+    main[data-theme="rose"] .snowflake-entry{
+      display:flex;align-items:center;gap:8px;position:absolute;z-index:3;
+      top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));
+      min-height:42px;padding:0 14px;border:1px solid #ffc9dd52;border-radius:999px;
+      background:#1c1020db;color:#ffe3ef;font:inherit;cursor:pointer;touch-action:manipulation
+    }
+    .snowflake-entry:hover{background:#42243c}
+    .snowflake-entry:focus-visible{outline:2px solid #ffcee6;outline-offset:3px}
+    .snowflake-entry span{color:#ffb9df;font-size:18px;line-height:1}
+    main[data-theme="rose"][data-state="photos"]{touch-action:pan-y pinch-zoom;cursor:default}
+    .tree-photo-gallery{
+      position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none
+    }
+    .tree-photo-gallery[hidden]{display:none}
+    .tree-photo-card{
+      position:absolute;left:0;top:0;display:block;min-width:0;padding:3px;
+      border:1px solid #ffc5db96;border-radius:8px;
+      background:#49283de8;box-shadow:0 4px 18px #08040ccc;cursor:pointer;
+      pointer-events:auto;touch-action:manipulation;will-change:transform
+    }
+    .tree-photo-card:hover{border-color:#ffd6e6;background:#7a4b65}
+    .tree-photo-card:focus-visible,.tree-photo-viewer button:focus-visible{outline:2px solid #ffcfe7;outline-offset:4px}
+    .tree-photo-card img{
+      width:100%;aspect-ratio:4/3;object-fit:cover;display:block;border-radius:4px;background:#362633;
+      pointer-events:none
+    }
+    .tree-photo-viewer{
+      position:fixed;inset:0;margin:0;border:0;padding:0;max-width:none;max-height:none;width:100%;height:100%;
+      overflow:hidden;background:transparent;color:#fff6fa
+    }
+    .tree-photo-viewer[open]{display:grid;place-items:center}
+    .tree-photo-viewer::backdrop{background:#0b0714ef}
+    .tree-photo-viewer img{display:block;max-width:91vw;max-height:81dvh;object-fit:contain;border-radius:8px}
+    .tree-photo-viewer button{
+      position:absolute;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));
+      height:44px;min-width:44px;border-radius:999px;line-height:1;
+      color:#ffe9f4;border:1px solid #da9ebb83;background:#311e33;font:24px system-ui;cursor:pointer
+    }
+    .christmas-greeting{display:none}
+    body[data-layout="christmas-greeting"]{
+      display:grid;grid-template-columns:minmax(0,1.36fr) minmax(0,1fr);
+      isolation:isolate;background:#000
+    }
+    .christmas-sky{
+      position:fixed;inset:0;z-index:-1;pointer-events:none;
+      background:radial-gradient(ellipse at 53% 50%,#130710 0%,#0a0408 39%,#000 83%)
+    }
+    body[data-layout="christmas-greeting"] #scene{min-width:0}
+    body[data-layout="christmas-greeting"] .christmas-greeting{
+      display:grid;place-items:center;position:relative;min-width:0;overflow:clip;
+      padding:24px;text-align:center;color:#f2cedd
+    }
+    .greeting-title{
+      margin:0;color:#fff0f3;text-shadow:0 0 .3em #f185a768;
+      font:400 clamp(40px,5.6vw,100px)/1.3 "Great Vibes","Segoe Script",cursive
+    }
+    .greeting-copy p{margin:.8em 0 0;font:italic 17px/1.5 Georgia,serif}
+    .christmas-greeting[data-particles] .greeting-copy{opacity:0}
+    .greeting-particles{display:none}
+    .christmas-greeting[data-particles] .greeting-particles{display:block}
+    .greeting-flight{position:fixed;z-index:2}
+    body[data-snowflake-world]{overflow:hidden}
+    .snowflake-world{
+      position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+      margin:0;padding:0;border:0;overflow:hidden;
+      background:#020914;color:#eaf8ff
+    }
+    .snowflake-landscape{pointer-events:auto;touch-action:none}
+    .snowflake-lake{top:auto;bottom:0;height:30%;opacity:0;pointer-events:none;touch-action:none}
+    .snowflake-world[data-lake] .snowflake-lake{pointer-events:auto;cursor:pointer}
+    .snowflake-lake:focus-visible{outline:1px solid #abddff91;outline-offset:-3px}
+    .snowflake-world[data-awake] .snowflake-landscape{cursor:grab}
+    .snowflake-world[data-dragging] .snowflake-landscape{cursor:grabbing}
+    .snowflake-world::backdrop{background:transparent}
+    .snowflake-greeting{
+      position:absolute;z-index:1;left:50%;top:47%;
+      width:min(90vw,820px);height:clamp(60px,18vh,162px);transform:translate(-50%,-50%);
+      visibility:hidden;pointer-events:none;text-align:center;color:#dcf1ff;
+    }
+    .snowflake-greeting[data-writing]{visibility:visible}
+    .snowflake-greeting[data-morph] .greeting-title{opacity:0}
+    .snowflake-greeting .greeting-title{
+      margin:0;color:#dff3ff;text-shadow:0 0 .3em #9dd1ff;
+      font:400 clamp(32px,min(8.8vw,11vh),100px)/1.35 "Great Vibes","Segoe Script",cursive;
+    }
+    .snowflake-blessing{
+      position:absolute;z-index:1;left:50%;bottom:max(34px,6.5vh,calc(env(safe-area-inset-bottom) + 32px));
+      margin:0;transform:translateX(-50%);visibility:hidden;pointer-events:none;white-space:nowrap;
+      color:#e8f7ff;text-shadow:0 0 .32em #a0d9ffc4,0 0 .82em #73bfff9c;
+      font:400 clamp(24px,min(7.4vw,5.7vh),54px)/1.25 "Great Vibes","Segoe Script",cursive;
+    }
+    .snowflake-blessing[data-revealed]{visibility:visible;opacity:var(--reveal,0)}
+    .snowflake-blessing span{
+      display:block;transform:translateY(calc(9px * (1 - var(--reveal,0))));
+      filter:blur(calc(5px * (1 - var(--reveal,0))));
+    }
+    .snowflake-return{
+      position:absolute;z-index:1;
+      top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));
+      min-height:44px;padding:0 16px;border:1px solid #9ed4f455;border-radius:999px;
+      background:#0d2334db;color:#e3f6ff;font:inherit;cursor:pointer;touch-action:manipulation
+    }
+    .snowflake-return:hover{background:#1b3c53}
+    .snowflake-return:focus-visible{outline:2px solid #c0e9ff;outline-offset:3px}
+    .snowflake-rotate-hint{
+      position:absolute;z-index:1;left:50%;bottom:max(15px,env(safe-area-inset-bottom));
+      transform:translateX(-50%);margin:0;pointer-events:none;
+      color:#d1eaffad;font-size:13px;letter-spacing:.08em;white-space:nowrap;visibility:hidden
+    }
+    .snowflake-world[data-awake] .snowflake-rotate-hint{visibility:visible}
+    .snowflake-lake-hint{display:none}
+    .snowflake-world[data-lake] .snowflake-lake-hint{display:inline}
+    .frost-open,.frost-writing button{
+      border:1px solid #9dd7ff50;border-radius:999px;background:#15314adc;color:#e5f6ff;
+      min-height:44px;padding:0 15px;font:inherit;cursor:pointer;touch-action:manipulation;
+    }
+    .frost-open:hover,.frost-writing button:hover{background:#24516d}
+    .frost-open:focus-visible,.frost-writing button:focus-visible{outline:2px solid #c5edff;outline-offset:3px}
+    .frost-open{
+      display:none;position:absolute;z-index:2;
+      top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));
+    }
+    .snowflake-world[data-flower] .frost-open{display:block}
+    .snowflake-world:not([data-awake]) .frost-open{
+      top:auto;right:auto;bottom:max(11vh,env(safe-area-inset-bottom));left:50%;
+      transform:translateX(-50%);padding-inline:23px;white-space:nowrap;
+      color:#142c40;background:#d0ecff;box-shadow:0 0 26px #84c7ff59
+    }
+    .snowflake-world:not([data-awake]) .frost-open:hover{background:#f0faff}
+    .snowflake-world[data-sending] .frost-open{visibility:hidden}
+    .snowflake-world:has(.frost-writing[open]) > :is(.snowflake-return,.frost-open,.snowflake-rotate-hint){visibility:hidden}
+    .frost-flight{z-index:1}
+    .frost-writing{
+      position:fixed;inset:0;box-sizing:border-box;width:100%;height:100%;max-width:none;max-height:none;
+      margin:0;padding:0;border:0;overflow:hidden;color:#effaff;background:transparent;
+    }
+    .frost-writing::backdrop{background:transparent}
+    .frost-writing header,.frost-writing footer{
+      position:absolute;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;
+      pointer-events:none
+    }
+    .frost-writing header{
+      top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));
+      right:max(16px,env(safe-area-inset-right));text-shadow:0 1px 6px #050e1b
+    }
+    .frost-writing header>div{
+      padding:9px 12px;border-radius:13px;background:#102438b8
+    }
+    .frost-writing footer{
+      right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom))
+    }
+    .frost-writing button{pointer-events:auto}
+    .frost-writing h2{font:inherit;font-size:17px;font-weight:600;margin:0}
+    .frost-writing header button{padding:0;width:44px;font-size:21px}
+    .frost-writing p{margin:3px 0 0;color:#aecfe8;font-size:12px}
+    .frost-writing .frost-send{color:#10263c;background:#c9eaff;border-color:#e4f5ff}
+    .frost-writing .frost-send:hover{background:#e2f5ff}
+    .frost-writing button:disabled{opacity:.42;cursor:default}
+    .frost-paper{position:absolute;inset:0;overflow:hidden}
+    .frost-paper canvas{pointer-events:auto;touch-action:none;cursor:crosshair}
+    @media(max-width:760px){
+      body[data-layout="christmas-greeting"]{
+        grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;
+        overflow-y:auto;overscroll-behavior-y:contain
+      }
+      body[data-layout="christmas-greeting"] #scene{
+        height:clamp(340px,66vh,660px);height:clamp(340px,66svh,660px);
+        touch-action:pan-y pinch-zoom;overflow:clip
+      }
+      body[data-layout="christmas-greeting"] .christmas-greeting{
+        height:clamp(192px,32vh,350px);height:clamp(192px,32svh,350px)
+      }
+    }
+    .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  </style>
+</head>
+<body>
+  <main id="scene" tabindex="0" aria-label="星光圣诞树与驯鹿雪橇。树成形后缓慢转动。拖动可调整角度，点击树或按空格可让粒子散开再聚。">
+    <div class="galaxy-sky" aria-hidden="true"></div>
+    <div id="status" class="sr-only" role="status">灯光正在点亮圣诞树</div>
+    <button id="replay" class="replay" type="button" disabled>散开再聚</button>
+    <button class="snowflake-entry" type="button" aria-haspopup="dialog" aria-controls="snowflake-world"><span aria-hidden="true">❄</span>点一片飘落的雪花</button>
+    <section class="tree-photo-gallery" aria-label="环绕星尘球的照片" hidden></section>
+    <dialog class="tree-photo-viewer" aria-label="照片预览">
+      <img alt="">
+      <button type="button" aria-label="关闭照片">×</button>
+    </dialog>
+  </main>
+  <section class="christmas-greeting" lang="en" aria-labelledby="greeting-title">
+    <canvas class="greeting-particles" aria-hidden="true"></canvas>
+    <div class="greeting-copy">
+      <h1 class="greeting-title" id="greeting-title">Merry Christmas</h1>
+      <p>May your winter be warm and bright.</p>
+    </div>
+  </section>
+  <dialog class="snowflake-world" id="snowflake-world" aria-label="冰晶雪花绽放" aria-describedby="snowflake-rotate-hint">
+    <canvas class="snowflake-landscape" aria-hidden="true"></canvas>
+    <canvas class="snowflake-lake" role="button" tabindex="-1" aria-hidden="true" aria-label="轻点冰湖激起水纹"></canvas>
+    <section class="snowflake-greeting" lang="en">
+      <canvas class="greeting-particles" aria-hidden="true"></canvas>
+      <h2 class="greeting-title">Merry Christmas</h2>
+    </section>
+    <p class="snowflake-blessing" lang="en"><span>May your winter bloom.</span></p>
+    <button class="snowflake-return" type="button" autofocus>← 返回星空</button>
+    <button class="frost-open" type="button" aria-haspopup="dialog" aria-controls="frost-writing">写一句祝福</button>
+    <canvas class="frost-flight" aria-hidden="true"></canvas>
+    <p class="snowflake-rotate-hint" id="snowflake-rotate-hint">拖动旋转<span class="snowflake-lake-hint"> · 轻点湖面</span><span class="sr-only">，也可用方向键。</span></p>
+    <dialog class="frost-writing" id="frost-writing" aria-labelledby="frost-writing-title">
+      <header>
+        <div>
+          <h2 id="frost-writing-title">在雾玻璃上写字</h2>
+          <p>用手指或鼠标写下一句话，也可以画一颗心。</p>
+        </div>
+        <button class="frost-close" type="button" aria-label="关闭雾玻璃">×</button>
+      </header>
+      <div class="frost-paper"><canvas aria-label="手写区"></canvas></div>
+      <footer>
+        <button class="frost-clear" type="button" disabled>清空</button>
+        <button class="frost-send" type="button" disabled>送给冰花</button>
+      </footer>
+    </dialog>
+  </dialog>
+  <!-- scene scripts -->
+</body>
+</html>
