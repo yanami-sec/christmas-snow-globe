@@ -4,7 +4,10 @@
 
 ## 打开网页
 
-在 GitHub 点击 **Code → Download ZIP**，解压后双击 `dist/rose.html`。照片、字体和脚本都已嵌进这个 HTML，只用浏览器就能离线体验。也可以单独把 HTML 发给朋友。
+- [在线体验](https://yanami-sec.github.io/christmas-snow-globe/)，打开网页即可试玩。
+- [下载免安装版](https://github.com/yanami-sec/christmas-snow-globe/releases/latest/download/christmas-snow-globe-offline.zip)，解压后双击 `rose.html`。照片、字体和脚本都已嵌进 HTML，断网也能打开。
+
+## 怎么玩
 
 - 拖动圣诞树调整角度。点击「散开看照片」，照片会绕着星尘球转，点任意一张可以看大图。
 - 点击飘落的雪花，或使用左上角的入口，进入冰晶世界。长按雪花可以把它接住。
